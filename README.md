@@ -15,13 +15,14 @@ Then open http://localhost:8123. You can also open `index.html` directly in a br
 - **Top 10s** (home page): hand-picked rows such as "Down to the wire", "From the archive", "Giant-killers", "Firsts & milestones" and "Bowling spells". Select **Play through** to step through a list one moment at a time.
 - **Surprise me**: opens a random moment. **Next random** keeps going and does not repeat a moment until you have seen all of them.
 - **Quiz**: "Guess the match", 10 questions per round. Name the match from a photo or a scorecard, pick whose performance a line describes, or guess the year. You get 10 points for a right answer and a streak bonus for answers in a row. Your best score is saved in the browser. Press 1–4 to answer.
-- **All moments**: a timeline of 162 matches. You can filter them in these ways:
+- **All moments**: a timeline of 370 matches. You can filter them in these ways:
   - by format: Test, ODI, T20I, IPL or Women's
   - by event: World Cups and finals, or matches outside World Cups
   - by decade (everything before 1950 is grouped together)
   - by searching for a player, team or venue
+- **Countries**: one card per nation with its won/lost record and year span. Each country page has its moments grouped by era, filters (wins, men, women, Tests, ODIs and T20s), its players and its most-met opponents. Select **Play through in order** to step through a country's moments by year. Team names on a scorecard link to the country page.
 - **Moment detail**: the story, a scorecard, key numbers, player highlights and, where available, a "From the game" photo gallery.
-- **Players**: 167 player profiles. Each has headline career numbers and links to every moment the player features in.
+- **Players**: 335 player profiles. Each has headline career numbers and links to every moment the player features in.
 - **By the numbers**: biggest innings, best bowling, fastest scoring, finals won, and counts by decade, format and team.
 
 ## Files
@@ -32,6 +33,7 @@ Then open http://localhost:8123. You can also open `index.html` directly in a br
 - `js/data-more.js`: more moments from 1971 to 2024, including Tests, ODIs and the 2017 Champions Trophy final. These scorecards were checked against ESPNcricinfo data.
 - `js/data-extra.js`: 36 more moments from 1980 to 2025, including four women's finals and two IPL games. These scorecards were checked against ESPNcricinfo archive scorecards and ESPN.com mirrors, and cross-checked with Wikipedia.
 - `js/data-archive.js`: 50 moments from 1877 to 1989, from the first Test to Tendulkar at Sialkot. These scorecards were checked against ESPNcricinfo archive scorecards and cross-checked with Wikipedia.
+- `js/data-nations.js`: 208 moments arranged by country (New Zealand, Sri Lanka, South Africa, Pakistan, West Indies, Bangladesh, Zimbabwe, Afghanistan, the associate nations, India, England and Australia), with the new players. These scorecards were checked against ESPNcricinfo archive scorecards and cross-checked with Wikipedia.
 - `js/photos.js`: photos taken at the matches, keyed by moment id.
 - `js/app.js`: the router, the views, the Top 10 lists (`COLLECTIONS`), shuffle, the quiz (`QUESTION_TYPES`), the image loader and the photo lightbox.
 - `css/styles.css`: the styles, with light and dark themes.
@@ -48,4 +50,4 @@ The app does not use press-agency photos, such as the ones on ESPNcricinfo, beca
 
 ## Note on stats
 
-The 118 matches in `js/data-specials.js`, `js/data-more.js`, `js/data-extra.js` and `js/data-archive.js` were checked against ESPNcricinfo scorecards. The other moments were written without that check. Career figures for active players (for example Kohli, Stokes and Rabada) can be out of date.
+The 326 matches in `js/data-specials.js`, `js/data-more.js`, `js/data-extra.js`, `js/data-archive.js` and `js/data-nations.js` were checked against ESPNcricinfo scorecards. The other moments were written without that check. Career figures for active players (for example Kohli, Stokes and Rabada) can be out of date.

@@ -33,6 +33,13 @@
   const teamName = (code) => TEAMS[code]?.name ?? code;
   const teamColor = (code) => TEAMS[code]?.color ?? "#555";
   const formatLabel = (f) => ({ WODI: "Women's ODI", WTest: "Women's Test", WT20I: "Women's T20I", T20: "IPL T20", T20I: "T20I", ODI: "ODI", Test: "Test" }[f] || f);
+  // IPL sides are franchises, not nations.
+  const FRANCHISES = new Set(["KKR", "RCB", "PWI", "CSK", "GT", "SRH"]);
+  const isNation = (code) => !!TEAMS[code] && !FRANCHISES.has(code);
+  // The winner is whichever of the two teams the result says "won" (e.g. "Tied — England won on boundary count").
+  const winnerOf = (m) => m.teams.find((t) => new RegExp(`(^|— )${teamName(t)} won`).test(m.result));
+  const nationMoments = (code) => MOMENTS.filter((m) => m.teams.includes(code));
+  const teamLink = (code) => isNation(code) ? `<a class="team-link" href="#/country/${code}">${esc(teamName(code))}</a>` : esc(teamName(code));
   const initials = (name) => name.split(/[\s.]+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("");
 
   function playerMoments(pid) {
@@ -224,11 +231,11 @@
     return `<div class="row"><span><span class="team-dot" style="background:${teamColor(inn.team)}"></span>${esc(teamName(inn.team))}</span><strong>${esc(inn.score)}</strong></div>`;
   }
 
-  function momentCard(m) {
+  function momentCard(m, ctx) {
     // Show each team's first innings on the card.
     const seen = new Set();
     const rows = m.innings.filter((i) => !i.overs?.includes?.("Super") && !seen.has(i.team) && seen.add(i.team));
-    return `<a class="card fade-in" href="#/moment/${m.id}">
+    return `<a class="card fade-in" href="#/moment/${m.id}${ctx ? "/" + ctx : ""}">
       <div class="card-media">${momentImage(m, 500)}<span class="badge">${esc(formatLabel(m.format))}</span>${m.photos?.length ? `<span class="badge badge-photos">${m.photos.length} match photo${m.photos.length === 1 ? "" : "s"}</span>` : ""}</div>
       <div class="card-body">
         <div class="card-meta"><span>${fmtDate(m.date)}</span><span>·</span><span>${esc(m.venue.split(",").pop().trim())}</span></div>
@@ -311,8 +318,8 @@
 
   let jumpTo = null; // a collection to scroll to when the home page next renders
   function renderHome() {
-    const FRANCHISES = new Set(["KKR", "RCB", "PWI", "CSK", "GT", "SRH"]); // IPL sides are not nations
-    const nations = new Set(MOMENTS.flatMap((m) => m.teams).filter((t) => !FRANCHISES.has(t))).size;
+    const nationCodes = [...new Set(MOMENTS.flatMap((m) => m.teams).filter(isNation))].sort((a, b) => nationMoments(b).length - nationMoments(a).length);
+    const nations = nationCodes.length;
     app.innerHTML = `
       <section class="hero">
         <div>
@@ -328,7 +335,7 @@
         <div class="hero-stats">
           <div class="stat-tile"><div class="v">${MOMENTS.length}</div><div class="l">Moments</div></div>
           <div class="stat-tile"><div class="v">${Object.keys(PLAYERS).length}</div><div class="l">Players</div></div>
-          <div class="stat-tile"><div class="v">${nations}</div><div class="l">Nations</div></div>
+          <a class="stat-tile stat-link" href="#/countries"><div class="v">${nations}</div><div class="l">Nations →</div></a>
           <div class="stat-tile"><div class="v">${year(MOMENTS[MOMENTS.length - 1]) - year(MOMENTS[0])}</div><div class="l">Years</div></div>
         </div>
       </section>
@@ -344,6 +351,16 @@
           </div>
           <div class="rank-row">${c.moments.map((m, i) => rankCard(m, i + 1, c)).join("")}</div>
         </section>`).join("")}
+      <section class="collection country-strip">
+        <div class="collection-head">
+          <div>
+            <h2>Browse by country</h2>
+            <p>Every nation's moments, wins and players on one page.</p>
+          </div>
+          <a class="btn btn-small" href="#/countries">All countries →</a>
+        </div>
+        <div class="country-chips">${nationCodes.map((t) => `<a class="country-chip" href="#/country/${t}"><span class="team-dot" style="background:${teamColor(t)}"></span>${esc(teamName(t))}<small>${nationMoments(t).length}</small></a>`).join("")}</div>
+      </section>
       <section class="browse-all">
         <h2>Want the whole lot?</h2>
         <p>Filter all ${MOMENTS.length} moments by format, decade or player.</p>
@@ -410,6 +427,18 @@
         <a class="btn btn-primary btn-small" href="#/shuffle">Next random →</a>
       </div>`;
     }
+    if (ctx?.startsWith("n-") && isNation(ctx.slice(2))) {
+      const code = ctx.slice(2), list = nationMoments(code), k = list.findIndex((x) => x.id === m.id);
+      if (k < 0) return "";
+      const prev = list[k - 1], next = list[k + 1];
+      return `<div class="trail">
+        <span class="trail-label"><span class="team-dot" style="background:${teamColor(code)}"></span><a href="#/country/${code}">${esc(teamName(code))}</a> · ${k + 1} of ${list.length}</span>
+        <span class="trail-steps">
+          ${prev ? `<a class="btn btn-small" href="#/moment/${prev.id}/${ctx}" aria-label="Previous ${esc(teamName(code))} moment">← ${year(prev)}</a>` : ""}
+          ${next ? `<a class="btn btn-primary btn-small" href="#/moment/${next.id}/${ctx}">${year(next)} →</a>` : `<a class="btn btn-small" href="#/country/${code}">Back to ${esc(teamName(code))}</a>`}
+        </span>
+      </div>`;
+    }
     const c = collectionByKey[ctx];
     if (!c) return "";
     const k = c.moments.findIndex((x) => x.id === m.id);
@@ -432,10 +461,12 @@
     const perfIds = [...new Set([m.potm, ...m.performances.map((p) => p.player)])].filter((pid) => PLAYERS[pid]);
     const perfLine = (pid) => m.performances.find((p) => p.player === pid)?.line || PLAYERS[pid].bio;
     const inCollection = !!collectionByKey[ctx];
+    const nationCtx = ctx?.startsWith("n-") && isNation(ctx.slice(2)) ? ctx.slice(2) : null;
+    const back = nationCtx ? [`#/country/${nationCtx}`, teamName(nationCtx)] : inCollection ? ["#/", "Top 10s"] : ["#/all", "All moments"];
 
     app.innerHTML = `
       <div class="moment-top">
-        <a class="back" href="${inCollection ? "#/" : "#/all"}">← ${inCollection ? "Top 10s" : "All moments"}</a>
+        <a class="back" href="${back[0]}">← ${esc(back[1])}</a>
         ${ctx === "shuffle" ? "" : `<a class="btn btn-small" href="#/shuffle"><span aria-hidden="true">🎲</span> Random moment</a>`}
       </div>
       ${trailBar(m, ctx)}
@@ -469,13 +500,14 @@
                 <thead><tr><th>Team</th><th>Score</th><th>Overs</th></tr></thead>
                 <tbody>${m.innings.map((inn) => `
                   <tr>
-                    <td><span class="team-dot" style="background:${teamColor(inn.team)}"></span>${esc(teamName(inn.team))}${inn.note ? ` <span class="note">(${esc(inn.note)})</span>` : ""}</td>
+                    <td><span class="team-dot" style="background:${teamColor(inn.team)}"></span>${teamLink(inn.team)}${inn.note ? ` <span class="note">(${esc(inn.note)})</span>` : ""}</td>
                     <td class="num">${esc(inn.score)}</td>
                     <td>${esc(inn.overs || "—")}</td>
                   </tr>`).join("")}</tbody>
               </table>
               <div class="result-banner">${esc(m.result)}</div>
               <dl class="facts" style="margin-top:16px">
+                <dt>Teams</dt><dd>${m.teams.map(teamLink).join(" v ")}</dd>
                 <dt>Format</dt><dd>${esc(formatLabel(m.format))}</dd>
                 <dt>Venue</dt><dd>${esc(m.venue)}</dd>
                 <dt>Date</dt><dd>${fmtDate(m.date)}</dd>
@@ -560,6 +592,119 @@
           <div class="card-meta"><strong style="color:var(--accent)">${esc(m.result)}</strong></div>
         </div>`;
       }).join("")}`;
+    hydrateImages(app);
+  }
+
+  // ---------- countries ----------
+  function nationSummary(code) {
+    const ms = nationMoments(code);
+    const wins = ms.filter((m) => winnerOf(m) === code).length;
+    const losses = ms.filter((m) => winnerOf(m) && winnerOf(m) !== code).length;
+    const players = Object.keys(PLAYERS).filter((id) => PLAYERS[id].team === code);
+    return { ms, wins, losses, other: ms.length - wins - losses, players, women: ms.filter((m) => m.format.startsWith("W")).length };
+  }
+
+  // A country's cover moment: its highest-placed Top 10 win, else its latest win, else its latest moment.
+  function coverMoment(code, ms) {
+    for (const c of COLLECTIONS) { const hit = c.moments.find((m) => winnerOf(m) === code); if (hit) return hit; }
+    return [...ms].reverse().find((m) => winnerOf(m) === code) || ms[ms.length - 1];
+  }
+
+  function renderCountries() {
+    const codes = Object.keys(TEAMS).filter((t) => isNation(t) && nationMoments(t).length).sort((a, b) => nationMoments(b).length - nationMoments(a).length || teamName(a).localeCompare(teamName(b)));
+    app.innerHTML = `
+      <section class="page-head">
+        <p class="eyebrow">Countries</p>
+        <h1>Moments by country</h1>
+        <p>${codes.length} nations, from the first Test sides to the associates behind the upsets. Pick one to see its moments in order, its record in the collection and its players.</p>
+      </section>
+      <div class="country-grid">
+        ${codes.map((code) => {
+          const s = nationSummary(code);
+          const first = year(s.ms[0]), last = year(s.ms[s.ms.length - 1]);
+          return `<a class="country-card fade-in" href="#/country/${code}" style="--team:${teamColor(code)}">
+            <div class="cc-media">${momentImage(coverMoment(code, s.ms), 500)}</div>
+            <div class="cc-body">
+              <h3><span class="team-dot" style="background:${teamColor(code)}"></span>${esc(teamName(code))}</h3>
+              <div class="cc-meta">${s.ms.length} moment${s.ms.length === 1 ? "" : "s"} · ${first}${first !== last ? `–${last}` : ""}</div>
+              <div class="cc-record"><span><b>${s.wins}</b> won</span><span><b>${s.losses}</b> lost</span><span><b>${s.other}</b> other</span></div>
+            </div>
+          </a>`;
+        }).join("")}
+      </div>`;
+    hydrateImages(app);
+  }
+
+  const countryState = { code: null, show: "all" };
+  function renderCountry(code) {
+    if (!isNation(code) || !nationMoments(code).length) return renderNotFound();
+    if (countryState.code !== code) Object.assign(countryState, { code, show: "all" });
+    const s = nationSummary(code);
+    const ctx = "n-" + code;
+    const finalsWon = s.ms.filter((m) => /final/i.test(m.tournament) && !/semi|quarter/i.test(m.tournament) && winnerOf(m) === code).length;
+    const opp = {};
+    s.ms.forEach((m) => m.teams.filter((t) => t !== code && isNation(t)).forEach((t) => (opp[t] = (opp[t] || 0) + 1)));
+    const opponents = Object.entries(opp).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    const players = s.players.sort((a, b) => playerMoments(b).length - playerMoments(a).length || PLAYERS[a].name.localeCompare(PLAYERS[b].name));
+    const FILTERS = [
+      { key: "all", label: "All", test: () => true },
+      { key: "won", label: "Wins", test: (m) => winnerOf(m) === code },
+      { key: "men", label: "Men", test: (m) => !m.format.startsWith("W") },
+      { key: "women", label: "Women", test: (m) => m.format.startsWith("W") },
+      { key: "test", label: "Tests", test: (m) => /Test/.test(m.format) },
+      { key: "white", label: "ODIs & T20s", test: (m) => !/Test/.test(m.format) },
+    ].filter((f) => f.key === "all" || s.ms.some(f.test));
+    if (!FILTERS.some((f) => f.key === countryState.show)) countryState.show = "all";
+    const list = s.ms.filter(FILTERS.find((f) => f.key === countryState.show).test);
+    const byEra = {};
+    list.forEach((m) => (byEra[eraOf(m)] ||= []).push(m));
+    const cover = coverMoment(code, s.ms);
+    const first = year(s.ms[0]), last = year(s.ms[s.ms.length - 1]);
+
+    app.innerHTML = `
+      <a class="back" href="#/countries">← All countries</a>
+      <section class="country-hero fade-in" style="--team:${teamColor(code)}">
+        <div class="country-hero-media">${momentImage(cover, 1280)}</div>
+        <div class="country-hero-text">
+          <p class="eyebrow">Country · ${first}${first !== last ? `–${last}` : ""}</p>
+          <h1>${esc(teamName(code))}</h1>
+          <p>${s.ms.length} moment${s.ms.length === 1 ? "" : "s"} in the collection. Pictured: <a href="#/moment/${cover.id}/${ctx}">${esc(cover.title)}</a>.</p>
+          <div class="hero-actions"><a class="btn btn-primary" href="#/moment/${s.ms[0].id}/${ctx}">Play through in order →</a></div>
+        </div>
+      </section>
+      <div class="stat-grid country-stats">
+        <div class="stat-tile"><div class="v">${s.ms.length}</div><div class="l">Moments</div></div>
+        <div class="stat-tile"><div class="v">${s.wins}</div><div class="l">Won</div></div>
+        <div class="stat-tile"><div class="v">${s.losses}</div><div class="l">Lost</div></div>
+        <div class="stat-tile"><div class="v">${s.other}</div><div class="l">Drawn, tied or no result</div></div>
+        <div class="stat-tile"><div class="v">${finalsWon}</div><div class="l">Finals won</div></div>
+        <div class="stat-tile"><div class="v">${s.women}</div><div class="l">Women's moments</div></div>
+      </div>
+      <div class="country-layout">
+        <div>
+          ${FILTERS.length > 1 ? `<div class="filters"><div class="chip-group" aria-label="Show">${FILTERS.map((f) => `<button class="chip" data-show="${f.key}" aria-pressed="${countryState.show === f.key}">${f.label}</button>`).join("")}</div></div>` : ""}
+          <p class="result-count">Showing ${list.length} of ${s.ms.length} moments</p>
+          ${Object.entries(byEra).map(([era, ms]) => `
+            <section class="year-block">
+              <div class="year-label">${era}</div>
+              <div class="year-cards">${ms.map((m) => momentCard(m, ctx)).join("")}</div>
+            </section>`).join("")}
+        </div>
+        <aside>
+          ${players.length ? `<section class="panel">
+            <h2>Players (${players.length})</h2>
+            <div class="country-players">${players.map((id) => {
+              const n = playerMoments(id).length;
+              return `<a class="perf" href="#/player/${id}">
+                <div class="avatar">${playerImage(id, 250)}</div>
+                <div><div class="perf-name">${esc(PLAYERS[id].name)}</div><div class="perf-line">${esc(PLAYERS[id].role)} · ${n} highlight${n === 1 ? "" : "s"}</div></div>
+              </a>`;
+            }).join("")}</div>
+          </section>` : ""}
+          ${opponents.length ? `<section class="panel"><h2>Most-met opponents</h2>${bars(opponents.map(([t, n]) => [teamName(t), n, teamColor(t)]))}</section>` : ""}
+        </aside>
+      </div>`;
+    app.querySelectorAll("[data-show]").forEach((b) => b.addEventListener("click", () => { countryState.show = b.dataset.show; renderCountry(code); }));
     hydrateImages(app);
   }
 
@@ -665,8 +810,6 @@
     const byFormat = count((m) => formatLabel(m.format));
     const byTeam = Object.entries(count((m) => m.teams)).sort((a, b) => b[1] - a[1]);
     const finals = MOMENTS.filter((m) => /final/i.test(m.tournament) && !/semi|quarter/i.test(m.tournament));
-    // The winner is whichever of the two teams the result says "won" (e.g. "Tied — England won on boundary count").
-    const winnerOf = (m) => m.teams.find((t) => new RegExp(`(^|— )${teamName(t)} won`).test(m.result));
     const finalWins = count((m) => (finals.includes(m) && winnerOf(m)) || []);
     const topPlayers = Object.keys(PLAYERS).map((id) => [PLAYERS[id].name, playerMoments(id).length, teamColor(PLAYERS[id].team)]).sort((a, b) => b[1] - a[1]).slice(0, 8);
 
@@ -929,8 +1072,8 @@
     const [, section = "", id] = (location.hash || "#/").split("/");
     if (section === "shuffle") return drawRandom();
     const ctx = (location.hash || "").split("/")[3];
-    const nav = { "": "home", all: "all", moment: "all", players: "players", player: "players", records: "records", quiz: "quiz" }[section];
-    const navKey = section === "moment" && collectionByKey[ctx] ? "home" : nav;
+    const nav = { "": "home", all: "all", moment: "all", players: "players", player: "players", records: "records", quiz: "quiz", countries: "countries", country: "countries" }[section];
+    const navKey = section === "moment" && collectionByKey[ctx] ? "home" : section === "moment" && ctx?.startsWith("n-") ? "countries" : nav;
     document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("active", a.dataset.nav === navKey));
     if (section === "") renderHome();
     else if (section === "all") renderAll();
@@ -939,9 +1082,11 @@
     else if (section === "players") renderPlayers();
     else if (section === "player") renderPlayer(decodeURIComponent(id || ""));
     else if (section === "records") renderRecords();
+    else if (section === "countries") renderCountries();
+    else if (section === "country") renderCountry(decodeURIComponent(id || ""));
     else renderNotFound();
     if (section !== "") window.scrollTo({ top: 0 });
-    const titleBits = { moment: MOMENTS.find((m) => m.id === id)?.title, player: PLAYERS[id]?.name, all: "All moments", quiz: "Quiz", players: "Players", records: "By the numbers" };
+    const titleBits = { moment: MOMENTS.find((m) => m.id === id)?.title, player: PLAYERS[id]?.name, all: "All moments", quiz: "Quiz", players: "Players", records: "By the numbers", countries: "Countries", country: isNation(id) ? teamName(id) : null };
     document.title = titleBits[section] ? `${titleBits[section]} · Cricket Rewind` : "Cricket Rewind";
   }
 

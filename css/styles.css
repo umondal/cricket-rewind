@@ -400,3 +400,39 @@ table.scorecard { width: 100%; border-collapse: collapse; font-size: .95rem; }
   .quiz-hint { display: none; }
   .quiz-actions .btn { flex: 1 1 100%; justify-content: center; }
 }
+
+/* ---------- countries ---------- */
+.stat-link { text-decoration: none; color: inherit; transition: transform .2s; }
+.stat-link:hover { transform: translateY(-2px); }
+.country-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.country-chip { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); text-decoration: none; color: var(--text); font-weight: 500; font-size: .92rem; }
+.country-chip:hover { border-color: var(--accent); }
+.country-chip small { color: var(--muted); font-weight: 600; margin-left: 4px; }
+.country-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+.country-card { text-decoration: none; color: inherit; background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--team); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); transition: transform .2s; }
+.country-card:hover { transform: translateY(-3px); }
+.cc-media { aspect-ratio: 16 / 9; background: var(--surface-2); overflow: hidden; }
+.cc-media img, .cc-media svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cc-body { padding: 12px 14px 14px; }
+.cc-body h3 { margin: 0 0 2px; font-size: 1.1rem; }
+.cc-meta { font-size: .82rem; color: var(--muted); }
+.cc-record { display: flex; gap: 12px; margin-top: 8px; font-size: .82rem; color: var(--muted); }
+.cc-record b { color: var(--text); font-size: 1rem; }
+.country-hero { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-left: 6px solid var(--team); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); margin: 8px 0 16px; }
+.country-hero-media { aspect-ratio: 16 / 9; background: var(--surface-2); overflow: hidden; }
+.country-hero-media img, .country-hero-media svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+.country-hero-text { padding: 20px 24px 20px 0; }
+.country-hero-text h1 { font-family: var(--serif); font-size: clamp(2rem, 4vw, 3rem); margin: 4px 0 8px; }
+.country-hero-text p { color: var(--muted); }
+.country-stats { margin-bottom: 20px; }
+.country-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+.country-layout .year-cards { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.country-layout aside .panel { margin-bottom: 16px; }
+.country-players { max-height: 560px; overflow-y: auto; }
+.team-link { color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.team-link:hover { text-decoration-color: var(--accent); }
+@media (max-width: 900px) {
+  .country-hero { grid-template-columns: 1fr; }
+  .country-hero-text { padding: 0 20px 20px; }
+  .country-layout { grid-template-columns: 1fr; }
+}
